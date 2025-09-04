@@ -1,0 +1,125 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+import java.util.List;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+public class WeatherTest {
+
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        String cityName = "Bangaluru"; // Hardcoded city
+
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "realme RMP2105");  
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.bvl.weatherapp"); 
+        capabilities.setCapability("appActivity", "com.bvl.weatherapp.MainActivity"); 
+        capabilities.setCapability("noReset", true);
+        capabilities.setCapability("newCommandTimeout", 300);
+
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        try {
+            Thread.sleep(5000);
+            System.out.println("✅ Weather App Launched!");
+
+            // -----------------------------
+            // Tap Search button
+            // -----------------------------
+            WebElement searchBtn = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("//android.view.View[@content-desc='Search']")));
+            searchBtn.click();
+            System.out.println("🔎 Search Clicked!");
+
+            // -----------------------------
+            // Enter city name
+            // -----------------------------
+            WebElement searchInput = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.className("android.widget.EditText")));
+            searchInput.sendKeys(cityName);
+            System.out.println("🌤️ Weather search typed: " + cityName);
+
+            Thread.sleep(2000); // wait for suggestions
+
+            // -----------------------------
+            // Click first matching suggestion if exists
+            // -----------------------------
+            try {
+                WebElement firstSuggestion = wait.until(ExpectedConditions
+                        .elementToBeClickable(By.xpath("//android.widget.TextView[@text='" + cityName + "']")));
+                firstSuggestion.click();
+                System.out.println("✅ First search suggestion clicked: " + cityName);
+            } catch (Exception e) {
+                driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+                System.out.println("⚠️ No suggestions, pressed ENTER");
+            }
+
+            // -----------------------------
+            // Wait for forecast screen
+            // -----------------------------
+            WebElement cityTitle = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.xpath("//android.widget.TextView[@text='" + cityName + "']")));
+            System.out.println("✅ Forecast screen updated for: " + cityTitle.getText());
+
+            // -----------------------------
+            // TODAY forecast
+            // -----------------------------
+            WebElement todayTemp = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.xpath("//android.widget.TextView[contains(@text,'°')]"))); 
+            System.out.println("🌡️ TODAY temperature for " + cityName + ": " + todayTemp.getText());
+
+            // -----------------------------
+            // TOMORROW forecast
+            // -----------------------------
+            WebElement tomorrowTab = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("//android.widget.TextView[@text='TOMORROW']")));
+            tomorrowTab.click();
+            Thread.sleep(2000);
+            WebElement tomorrowTemp = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.xpath("//android.widget.TextView[contains(@text,'°')]"))); 
+            System.out.println("🌡️ TOMORROW temperature for " + cityName + ": " + tomorrowTemp.getText());
+
+            // -----------------------------
+            // 14-DAYS forecast
+            // -----------------------------
+            WebElement fourteenDaysTab = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("//android.widget.TextView[@text='14 DAYS']")));
+            fourteenDaysTab.click();
+            Thread.sleep(2000);
+
+            List<WebElement> dayTemps = wait.until(ExpectedConditions
+                    .visibilityOfAllElementsLocatedBy(By.xpath("//android.widget.TextView[contains(@text,'°')]")));
+            System.out.println("🌡️ 14-DAYS forecast temperatures for " + cityName + ":");
+            for (WebElement temp : dayTemps) {
+                System.out.println("   " + temp.getText());
+            }
+
+        } catch (Exception e) {
+            System.out.println("⚠️ Test encountered an error: " + e.getMessage());
+        } finally {
+            // -----------------------------
+            // Close app and quit driver safely
+            // -----------------------------
+            if (driver != null) {
+                driver.quit();
+                System.out.println("✅ Weather Test Completed & App Closed.");
+            }
+        }
+    }
+}

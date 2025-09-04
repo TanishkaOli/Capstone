@@ -1,0 +1,95 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+public class MediaTest {
+
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        // -----------------------------
+        // Step 1: Setup Desired Capabilities
+        // -----------------------------
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "realme RMP2105");  
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.google.android.youtube");
+        capabilities.setCapability("noReset", true);
+        capabilities.setCapability("newCommandTimeout", 300);
+        // Do NOT set appActivity
+
+        // -----------------------------
+        // Step 2: Start Appium session
+        // -----------------------------
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
+
+        // -----------------------------
+        // Step 3: Activate YouTube app
+        // -----------------------------
+        driver.activateApp("com.google.android.youtube");
+        Thread.sleep(5000); // wait for app to fully load
+        System.out.println("✅ YouTube Launched!");
+
+        // -----------------------------
+        // Step 4: Tap on Search button
+        // -----------------------------
+        WebElement searchBtn = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("//android.widget.ImageView[@content-desc='Search']")));
+        searchBtn.click();
+        System.out.println("✅ Search Clicked!");
+
+        // -----------------------------
+        // Step 5: Enter search query
+        // -----------------------------
+        WebElement searchInput = wait.until(ExpectedConditions
+                .visibilityOfElementLocated(By.id("com.google.android.youtube:id/search_edit_text")));
+        searchInput.sendKeys("Coldplay Yellow");
+        driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+        System.out.println("📺 Video search executed!");
+
+        // -----------------------------
+        // Step 6: Click first video result
+        // -----------------------------
+        WebElement firstVideo = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("(//android.view.ViewGroup[@content-desc])[1]")));
+        firstVideo.click();
+        System.out.println("▶️ First video clicked!");
+
+        // -----------------------------
+        // Step 7: Let video play for 20s
+        // -----------------------------
+        int playTime = 20; // seconds
+        for (int i = 0; i < playTime; i++) {
+            if (!driver.isAppInstalled("com.google.android.youtube")) {
+                System.out.println("❌ YouTube closed unexpectedly!");
+                break;
+            }
+            Thread.sleep(1000); // wait 1 second at a time
+        }
+        System.out.println("⏹️ 20 seconds elapsed, stopping video...");
+
+        // -----------------------------
+        // Step 8: Stop YouTube app and quit driver
+        // -----------------------------
+        if (driver.isAppInstalled("com.google.android.youtube")) {
+            driver.terminateApp("com.google.android.youtube"); // force stop YouTube
+        }
+        driver.quit();
+        System.out.println("✅ Video stopped & Test Completed!");
+    }
+}

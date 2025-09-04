@@ -1,0 +1,79 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+public class MediaTest {
+
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        // Step 1: Setup Desired Capabilities
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "AndroidEmulator");   // your device
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.google.android.youtube");
+        capabilities.setCapability("appActivity", "com.google.android.apps.youtube.app.watchwhile.InternalMainActivity");
+        capabilities.setCapability("noReset", true);  // don't reset app
+
+        // Step 2: Start Appium session
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        Thread.sleep(5000);
+        System.out.println("✅ YouTube Launched!");
+
+        // Step 3: Tap on Search button (Tablet-friendly fallback)
+        WebElement searchBtn = null;
+        try {
+            searchBtn = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("//*[@content-desc='Search YouTube']")));
+            System.out.println("🔎 Search button found by 'Search YouTube'");
+        } catch (Exception e1) {
+            try {
+                searchBtn = wait.until(ExpectedConditions
+                        .elementToBeClickable(By.xpath("//*[@content-desc='Search']")));
+                System.out.println("🔎 Search button found by 'Search'");
+            } catch (Exception e2) {
+                searchBtn = wait.until(ExpectedConditions
+                        .elementToBeClickable(By.id("com.google.android.youtube:id/menu_search")));
+                System.out.println("🔎 Search button found by ID fallback");
+            }
+        }
+        searchBtn.click();
+        System.out.println("✅ Search Clicked!");
+
+        // Step 4: Enter search query
+        WebElement searchInput = wait.until(ExpectedConditions
+                .visibilityOfElementLocated(By.id("com.google.android.youtube:id/search_edit_text")));
+        searchInput.sendKeys("Coldplay Yellow");
+        driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+        System.out.println("📺 Video search executed!");
+
+        // Step 5: Click first video result
+        WebElement firstVideo = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("(//android.view.ViewGroup[@content-desc])[1]")));
+        firstVideo.click();
+        System.out.println("▶️ Video Started!");
+
+        // Step 6: Let video play for 30s before closing
+        Thread.sleep(30000);
+
+        driver.quit();
+        System.out.println("✅ Test Completed & App Closed.");
+    }
+}

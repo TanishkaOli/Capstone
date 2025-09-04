@@ -1,0 +1,112 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+public class WeatherTest {
+
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        // -----------------------------
+        // Hardcoded city name
+        // -----------------------------
+        String cityName = "Jaipur"; // <-- replace with any city you want
+
+        // -----------------------------
+        // Step 1: Setup Desired Capabilities
+        // -----------------------------
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "realme RMP2105");  
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.bvl.weatherapp"); 
+        capabilities.setCapability("appActivity", "com.bvl.weatherapp.MainActivity"); 
+        capabilities.setCapability("noReset", true);
+        capabilities.setCapability("newCommandTimeout", 300);
+
+        // -----------------------------
+        // Step 2: Start Appium session
+        // -----------------------------
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        Thread.sleep(5000); // wait for app to fully load
+        System.out.println("✅ Weather App Launched!");
+
+        // -----------------------------
+        // Step 3: Tap on Search button
+        // -----------------------------
+        WebElement searchBtn = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("//android.view.View[@content-desc='Search']")));
+        searchBtn.click();
+        System.out.println("🔎 Search Clicked!");
+
+        // -----------------------------
+        // Step 4: Enter hardcoded city name
+        // -----------------------------
+        WebElement searchInput = wait.until(ExpectedConditions
+                .visibilityOfElementLocated(By.className("android.widget.EditText")));
+        searchInput.sendKeys(cityName);
+        driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+        System.out.println("🌤️ Weather search executed for: " + cityName);
+
+        // -----------------------------
+        // Step 5: Click first search suggestion row
+        // -----------------------------
+        try {
+            WebElement firstSuggestionRow = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("(//android.view.View[@content-desc])[1]")));
+            firstSuggestionRow.click();
+            System.out.println("✅ First search suggestion row clicked!");
+        } catch (Exception e) {
+            System.out.println("⚠️ No search suggestions found, continuing...");
+        }
+
+        // -----------------------------
+        // Step 6: Wait for forecast to load
+        // -----------------------------
+        Thread.sleep(5000);
+
+        // -----------------------------
+        // Step 7: Verify the forecast screen updated for selected city
+        // -----------------------------
+        try {
+            WebElement cityTitle = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.xpath("//android.widget.TextView[contains(@text,'" + cityName + "')]")));
+            System.out.println("✅ Forecast screen updated for: " + cityTitle.getText());
+        } catch (Exception e) {
+            System.out.println("⚠️ Forecast screen did NOT update for: " + cityName);
+        }
+
+        // -----------------------------
+        // Step 8: Capture temperature / weather info
+        // -----------------------------
+        try {
+            WebElement tempElement = wait.until(ExpectedConditions
+                    .visibilityOfElementLocated(By.xpath("//android.widget.TextView[contains(@text,'°')]"))); 
+            String temperature = tempElement.getText();
+            System.out.println("🌡️ Temperature for " + cityName + ": " + temperature);
+        } catch (Exception e) {
+            System.out.println("⚠️ Could not capture temperature/forecast.");
+        }
+
+        // -----------------------------
+        // Step 9: Close app and quit driver
+        // -----------------------------
+        driver.quit();
+        System.out.println("✅ Weather Test Completed & App Closed.");
+    }
+}

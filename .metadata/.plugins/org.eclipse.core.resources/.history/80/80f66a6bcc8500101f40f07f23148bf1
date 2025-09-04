@@ -1,0 +1,68 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+public class MediaTest {
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+        // Step 1: Setup Desired Capabilities for YouTube
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "realme RMP2105");
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.google.android.youtube");
+        capabilities.setCapability("appActivity", "com.google.android.youtube.app.honeycomb.Shell$HomeActivity");
+        capabilities.setCapability("noReset", true);
+
+        // Step 2: Start Appium session
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        System.out.println("✅ YouTube Launched!");
+
+        // Step 3: Tap on Search
+        WebElement searchBtn = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("//*[@content-desc='Search']")));
+        searchBtn.click();
+        System.out.println("🔎 Search Clicked!");
+
+        // Step 4: Enter a video name
+        WebElement searchInput = wait.until(ExpectedConditions
+                .visibilityOfElementLocated(By.xpath("//android.widget.EditText")));
+        searchInput.sendKeys("Arijit Singh Tum Hi Ho");
+        driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+        System.out.println("🎥 Video Searched!");
+
+        // Step 5: Play first video from results
+        WebElement firstVideo = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("(//android.view.ViewGroup)[2]"))); 
+        firstVideo.click();
+        System.out.println("▶️ Video Started!");
+
+        // Step 6: Open notification & pause
+        driver.openNotifications();
+        Thread.sleep(2000);
+        WebElement playPauseBtn = wait.until(ExpectedConditions
+                .elementToBeClickable(By.xpath("//*[@content-desc='Pause' or @content-desc='Play']")));
+        playPauseBtn.click();
+        System.out.println("⏯ Video Paused/Played from Notification!");
+
+        // Step 7: End Test
+        Thread.sleep(5000);
+        driver.quit();
+        System.out.println("✅ YouTube Media Test Completed Successfully!");
+    }
+}

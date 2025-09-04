@@ -1,0 +1,82 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.DesiredCapabilities;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+
+public class NavigationTest {
+
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        // Step 1: Setup Desired Capabilities
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setCapability("deviceName", "realme RMP2105");   // your device name
+        capabilities.setCapability("platformName", "Android");
+        capabilities.setCapability("automationName", "UiAutomator2");
+        capabilities.setCapability("appPackage", "com.google.android.apps.maps");
+        capabilities.setCapability("appActivity", "com.google.android.maps.MapsActivity");
+        capabilities.setCapability("noReset", true);
+        capabilities.setCapability("fullReset", false);
+
+        // Step 2: Start Appium session
+        URL url = URI.create("http://127.0.0.1:4723/").toURL();
+        AndroidDriver driver = new AndroidDriver(url, capabilities);
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        Thread.sleep(5000);
+        System.out.println("✅ Google Maps Launched Successfully!");
+     // Step 3: Tap on Search Box using XPath
+        WebElement searchBox = wait.until(ExpectedConditions
+                .visibilityOfElementLocated(By.xpath("//android.widget.LinearLayout[@resource-id=\"com.google.android.apps.maps:id/compass_container\"]/android.widget.LinearLayout")));
+        searchBox.click();
+        System.out.println("✅ Search Box Clicked!");
+
+        // Step 4: Enter Destination
+        searchBox.sendKeys("India Gate Delhi\n");
+        System.out.println("Destination Entered: India Gate Delhi");
+
+
+//        // Step 4: Find Directions Button with fallback
+//        WebElement directionsBtn = null;
+//        try {
+//            directionsBtn = wait.until(ExpectedConditions
+//                    .elementToBeClickable(By.accessibilityId("Directions")));
+//            System.out.println("Directions Button found by AccessibilityId");
+//        } catch (Exception e) {
+//            directionsBtn = wait.until(ExpectedConditions
+//                    .elementToBeClickable(By.xpath("//*[@text='Directions']")));
+//            System.out.println("Directions Button found by text");
+//        }
+//        directionsBtn.click();
+//        System.out.println("Directions Clicked!");
+
+        // Step 5: Find Start Navigation Button with fallback
+        WebElement startBtn = null;
+        try {
+            startBtn = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.id("com.google.android.apps.maps:id/start_button")));
+            System.out.println("Start Button found by ID");
+        } catch (Exception e) {
+            startBtn = wait.until(ExpectedConditions
+                    .elementToBeClickable(By.xpath("//*[@text='Start']")));
+            System.out.println("Start Button found by text");
+        }
+        startBtn.click();
+        System.out.println("🚗 Navigation Started!");
+
+        // Step 6: End Test
+        Thread.sleep(5000);
+        driver.quit();
+        System.out.println("✅ Test Completed Successfully & App Closed.");
+    }
+}

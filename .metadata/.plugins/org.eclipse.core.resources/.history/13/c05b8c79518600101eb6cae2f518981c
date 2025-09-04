@@ -1,0 +1,161 @@
+package capstoneProject;
+
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import java.time.Duration;
+import java.util.List;
+import java.io.File;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
+
+import org.apache.commons.io.FileUtils;
+
+public class WeatherTest {
+
+    // -----------------------------
+    // Main method for multiple cities
+    // -----------------------------
+    public static void main(String[] args) throws MalformedURLException, InterruptedException {
+
+        String[] cityNames = {"Bengaluru", "Delhi", "Mumbai"}; // Add more cities if needed
+        AndroidDriver driver = null;
+
+        try {
+            var capabilities = new org.openqa.selenium.remote.DesiredCapabilities();
+            capabilities.setCapability("deviceName", "realme RMP2105");
+            capabilities.setCapability("platformName", "Android");
+            capabilities.setCapability("automationName", "UiAutomator2");
+            capabilities.setCapability("appPackage", "com.bvl.weatherapp");
+            capabilities.setCapability("appActivity", "com.bvl.weatherapp.MainActivity");
+            capabilities.setCapability("noReset", true);
+            capabilities.setCapability("newCommandTimeout", 300);
+
+            URL url = URI.create("http://127.0.0.1:4723/").toURL();
+            driver = new AndroidDriver(url, capabilities);
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+            Thread.sleep(5000);
+            System.out.println("[INFO] ✅ Weather App Launched!");
+
+            // -----------------------------
+            // Loop through all cities
+            // -----------------------------
+            for (String city : cityNames) {
+                System.out.println("\n[INFO] ===== Starting weather test for: " + city + " =====");
+                searchCityWeather(driver, wait, city);
+                Thread.sleep(3000); // optional wait between cities
+            }
+
+        } catch (Exception e) {
+            System.out.println("[ERROR] " + e.getMessage());
+        } finally {
+            if (driver != null) {
+                driver.quit();
+                System.out.println("[INFO] ✅ Weather Test Completed & App Closed.");
+            }
+        }
+    }
+
+    // -----------------------------
+    // Reusable Method: Search City & Fetch Forecasts with Screenshots
+    // -----------------------------
+    public static void searchCityWeather(AndroidDriver driver, WebDriverWait wait, String city) throws InterruptedException {
+
+        // Search city
+        WebElement searchBtn = wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//android.view.View[@content-desc='Search']")));
+        searchBtn.click();
+        System.out.println("[PASS] Search Clicked!");
+
+        WebElement searchInput = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.className("android.widget.EditText")));
+        searchInput.sendKeys(city);
+        System.out.println("[INFO] Weather search typed: " + city);
+        Thread.sleep(2000);
+
+        try {
+            WebElement firstSuggestion = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.xpath("//android.widget.TextView[@text='" + city + "']")));
+            firstSuggestion.click();
+            System.out.println("[PASS] First search suggestion clicked: " + city);
+        } catch (Exception e) {
+            driver.pressKey(new KeyEvent(AndroidKey.ENTER));
+            System.out.println("[WARN] No suggestions, pressed ENTER");
+        }
+
+        // TODAY Forecast
+        WebElement todayTemp = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.xpath("//android.widget.TextView[contains(@text,'°')]")));
+        System.out.println("[INFO] 🌡️ TODAY temperature for " + city + ": " + todayTemp.getText());
+        takeScreenshot(driver, city + "_Today_Forecast");
+
+        // TOMORROW Forecast
+        try {
+            WebElement tomorrowTab = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.xpath("//android.widget.TextView[@text='TOMORROW']")));
+            tomorrowTab.click();
+            Thread.sleep(2000);
+
+            WebElement tomorrowTemp = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.xpath("//android.widget.TextView[contains(@text,'°')]")));
+            System.out.println("[INFO] 🌡️ TOMORROW temperature for " + city + ": " + tomorrowTemp.getText());
+            takeScreenshot(driver, city + "_Tomorrow_Forecast");
+
+        } catch (Exception e) {
+            System.out.println("[WARN] TOMORROW forecast not found.");
+        }
+
+        // 14-DAYS Forecast
+        try {
+            WebElement fourteenDaysTab = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.xpath("//android.widget.TextView[@text='14 DAYS']")));
+            fourteenDaysTab.click();
+            Thread.sleep(2000);
+
+            List<WebElement> dayTemps = wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(
+                    By.xpath("//android.widget.TextView[contains(@text,'°')]")));
+            System.out.println("[INFO] 🌡️ 14-DAYS forecast temperatures for " + city + ":");
+            for (WebElement temp : dayTemps) {
+                System.out.println("   " + temp.getText());
+            }
+            takeScreenshot(driver, city + "_14Days_Forecast");
+
+        } catch (Exception e) {
+            System.out.println("[WARN] 14-DAYS forecast not found.");
+        }
+    }
+
+    // -----------------------------
+    // Screenshot method with auto-folder creation
+    // -----------------------------
+    public static void takeScreenshot(AndroidDriver driver, String fileName) {
+        try {
+            // Create folder if it doesn't exist
+            File dir = new File("./screenshots/");
+            if (!dir.exists()) {
+                dir.mkdirs();
+                System.out.println("[INFO] Screenshots folder created.");
+            }
+
+            // Capture screenshot
+            File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+            File dest = new File(dir, fileName + ".png");
+            FileUtils.copyFile(src, dest);
+
+            System.out.println("[INFO] Screenshot saved: " + dest.getAbsolutePath());
+        } catch (Exception e) {
+            System.out.println("[WARN] Could not take screenshot: " + e.getMessage());
+        }
+    }
+
+}
